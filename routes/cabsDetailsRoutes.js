@@ -332,16 +332,26 @@ router.patch("/add", authMiddleware, isAdmin, upload ,async (req, res) => {
       return res.status(400).json({ message: "Cab number is required" });
     }
 
-    if (!imei) {
-      return res.status(400).json({ message: "IMEI number is required" });
-    }
+    // if (!imei) {
+    //   return res.status(400).json({ message: "IMEI number is required" });
+    // }
 
     // Check for existing cab by cab number or IMEI
-    const existingCab = await CabsDetails.findOne({
-      where: {
-        [Op.or]: [{ cabNumber }, { imei }],
-      },
-    });
+    // const existingCab = await CabsDetails.findOne({
+    //   where: {
+    //     [Op.or]: [{ cabNumber }, { imei }],
+    //   },
+    // });
+
+    const orConditions = [{ cabNumber }];
+
+if (imei) {
+  orConditions.push({ imei });
+}
+
+const existingCab = await CabsDetails.findOne({
+  where: { [Op.or]: orConditions },
+});
 
     if (existingCab) {
       return res.status(400).json({
@@ -357,7 +367,7 @@ router.patch("/add", authMiddleware, isAdmin, upload ,async (req, res) => {
     // Create new cab
     const newCab = await CabsDetails.create({
       cabNumber,
-      imei,
+      imei:imei||null,
       insuranceNumber: insuranceNumber || "",
       insuranceExpiry: insuranceExpiry || null,
       registrationNumber: registrationNumber || "",
