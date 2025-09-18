@@ -1,4 +1,5 @@
 
+
 // const bcrypt = require("bcryptjs");
 // const { DataTypes } = require("sequelize");
 
@@ -17,7 +18,7 @@
 //         defaultValue: "",
 //       },
 //       companyInfo: {
-//         type: DataTypes.TEXT, // Use TEXT for longer content
+//         type: DataTypes.TEXT,
 //         allowNull: false,
 //       },
 //       signature: {
@@ -64,6 +65,30 @@
 //         allowNull: true,
 //         defaultValue: null,
 //       },
+
+//       subscriptionCabLimit: {
+//         type: DataTypes.INTEGER,
+//         allowNull: true,
+//         defaultValue: 0,
+//       },
+
+//       // New subscription columns
+//       subscriptionType: {
+//         type: DataTypes.STRING,
+//         allowNull: true, // null means no subscription yet
+//       },
+//       subscriptionStart: {
+//         type: DataTypes.DATE,
+//         allowNull: true,
+//       },
+//       subscriptionEnd: {
+//         type: DataTypes.DATE,
+//         allowNull: true,
+//       },
+//       subscriptionPrice: {
+//         type: DataTypes.INTEGER,
+//         allowNull: true,
+//       },
 //     },
 //     {
 //       timestamps: true,
@@ -76,6 +101,7 @@
 //         },
 //         beforeUpdate: async (admin) => {
 //           if (admin.changed("password")) {
+
 //             admin.password = await bcrypt.hash(admin.password, 10);
 //           }
 //         },
@@ -83,26 +109,14 @@
 //     }
 //   );
 
-//   // Associations
-//   Admin.associate = (models) => {
-//     Admin.hasMany(models.Driver, {
-//       foreignKey: "adminId",
-//       as: "assignedDrivers",
-//     });
-
-//     Admin.hasMany(models.Cab, {
-//       foreignKey: "adminId",
-//       as: "assignedCabs",
-//     });
+//   Admin.prototype.comparePassword = async function (candidatePassword) {
+//     return bcrypt.compare(candidatePassword, this.password);
 //   };
-
-//   // Compare password
-//  Admin.prototype.comparePassword = async function (candidatePassword) {
-//   return bcrypt.compare(candidatePassword, this.password);
-// };
 
 //   return Admin;
 // };
+
+
 
 
 const bcrypt = require("bcryptjs");
@@ -158,7 +172,7 @@ module.exports = (sequelize) => {
       },
       status: {
         type: DataTypes.STRING,
-        defaultValue: 'active',
+        defaultValue: "active",
       },
       resetOTP: {
         type: DataTypes.STRING,
@@ -170,13 +184,49 @@ module.exports = (sequelize) => {
         allowNull: true,
         defaultValue: null,
       },
+
+      // ---------- Subscription ----------
+      subscriptionCabLimit: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        defaultValue: 0,
+      },
+      subscriptionType: {
+        type: DataTypes.STRING, // "trial" | "paid"
+        allowNull: true,
+      },
+      subscriptionStart: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      subscriptionEnd: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      subscriptionPrice: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+
+      // ---------- Razorpay Payment Tracking ----------
+      razorpayOrderId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      razorpayPaymentId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      razorpaySignature: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
     },
     {
       timestamps: true,
-      tableName: 'admins',
+      tableName: "admins",
       hooks: {
         beforeCreate: async (admin) => {
-          console.log("Running beforeCreate hook...");
           if (admin.password) {
             admin.password = await bcrypt.hash(admin.password, 10);
           }
@@ -190,7 +240,6 @@ module.exports = (sequelize) => {
     }
   );
 
-  // Compare plain password with hashed password
   Admin.prototype.comparePassword = async function (candidatePassword) {
     return bcrypt.compare(candidatePassword, this.password);
   };
@@ -206,7 +255,7 @@ module.exports = (sequelize) => {
       foreignKey: "adminId",
       as: "assignedCabs",
     });
-    
+
   };
 
   return Admin;

@@ -171,6 +171,9 @@ const adminRoutes = require("./routes/adminRoutes");
 const masterAdminRoutes = require("./routes/masterRoutes");
 const forpassRoutes = require("./routes/forPassRoutes");
 const servicingRoutes = require("./routes/servicing");
+const jobPostMarket = require("./routes/jobPostMarketRoutes")
+const notificationRoutes = require("./routes/notificationRoutes");
+const paymentRouter = require("./routes/paymentRoutes.js");
 
 // Apply Routes
 
@@ -183,6 +186,7 @@ app.use("/api/email", emailRoutes); // email sending logic if handled in adminRo
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/subAdminPermissions", subAdminPermissions);
 app.use("/api/expenses", expenseRoutes);
+app.use("/api/jobMarket", jobPostMarket)
 
 // Cab Related
 app.use("/api/cabs", cabRoutes);
@@ -195,6 +199,12 @@ app.use("/api/driver", driverRoutes);
 
 // Master Admin
 app.use("/api/master", masterAdminRoutes);
+
+app.use("/api/notifications", notificationRoutes);
+
+
+app.use("/api/payment", paymentRouter);
+
 
 app.post("/api/ai-response", async (req, res) => {
   const { prompt } = req.body;
@@ -216,6 +226,11 @@ app.post("/api/ai-response", async (req, res) => {
     res.status(500).json({ error: "Failed to generate response" });
   }
 });
+
+
+
+
+
 
 // WebSocket server
 // setupWebSocketServers(server);

@@ -71,7 +71,7 @@
 const { Sequelize, DataTypes } = require('sequelize');
 
 // Sequelize instance
-const sequelize = new Sequelize('routebudgetfinal', 'postgres', 'post1', {
+const sequelize = new Sequelize('routebudgetfinal2', 'postgres', 'post1', {
   host: 'localhost',
   dialect: 'postgres',
   logging: false,
@@ -89,6 +89,8 @@ const AnalyticsModel = require('./SubadminAnalytics');
 const ExpenseModel = require('./Expense');
 const SubAdminPermissionsModel = require('./subAdminPermissions');
 const SubadminExpensesModel = require ("./subAdminExpenses")
+const JobPostMarketModel = require("./JobPostMarket")
+const NotificationModel = require("./notification"); 
 
 // Initialize models
 const Admin = AdminModel(sequelize, DataTypes);
@@ -102,6 +104,8 @@ const Analytics = AnalyticsModel(sequelize, DataTypes);
 const Expense = ExpenseModel(sequelize, DataTypes);
 const SubAdminPermissions = SubAdminPermissionsModel(sequelize, DataTypes);
 const SubadminExpenses = SubadminExpensesModel(sequelize,DataTypes);
+const JobPostMarket = JobPostMarketModel(sequelize, DataTypes);
+const Notification = NotificationModel(sequelize, DataTypes);
 
 // Associations
 Driver.hasMany(CabAssignment, { foreignKey: 'driverId' });
@@ -112,6 +116,17 @@ CabAssignment.belongsTo(CabsDetails, { foreignKey: 'cabId' });
 
 Admin.hasMany(CabAssignment, { foreignKey: 'assignedBy' });
 CabAssignment.belongsTo(Admin, { foreignKey: 'assignedBy' });
+
+
+
+Driver.hasMany(CabAssignment, { foreignKey: 'driverId' });
+CabAssignment.belongsTo(Driver, { foreignKey: 'driverId' });
+
+Admin.hasMany(CabAssignment, { foreignKey: 'assignedBy' });
+CabAssignment.belongsTo(Admin, { foreignKey: 'assignedBy' });
+
+
+
 
 CabsDetails.belongsTo(Driver, { foreignKey: 'driverId' });
 CabsDetails.belongsTo(Admin, { foreignKey: 'addedBy' });
@@ -139,8 +154,17 @@ Expense.belongsTo(Admin, { foreignKey: 'adminId' });
 Admin.hasMany(SubadminExpenses, { foreignKey: 'adminId' });
 SubadminExpenses.belongsTo(Admin, { foreignKey: 'adminId' });
 
+//job post 
 
+Admin.hasMany(JobPostMarket, { foreignKey: "addedBy" });
+JobPostMarket.belongsTo(Admin, { foreignKey: "addedBy" });
+Admin.hasMany(JobPostMarket, { foreignKey: "acceptedBy", as: "jobsAccepted" });
+JobPostMarket.belongsTo(Admin, { foreignKey: "acceptedBy", as: "acceptedAdmin" });
 
+//notification
+
+Notification.belongsTo(Admin, { foreignKey: "recipientId", as: "recipient" });
+Admin.hasMany(Notification, { foreignKey: "recipientId", as: "notifications" });
 
 // Sync DB
 sequelize
@@ -162,4 +186,6 @@ module.exports = {
   Expense,
   SubAdminPermissions,
   SubadminExpenses,
+  JobPostMarket,
+  Notification,
 };

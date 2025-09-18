@@ -4,7 +4,7 @@ require('dotenv').config();
 
 // Direct fallback values if .env values are commented out
 const sequelize = new Sequelize(
-  'routebudgetfinal',    // DB name fallback
+  'routebudgetfinal2',    // DB name fallback
   'postgres',       // Username fallback
   'post1',          // Password fallback
   {

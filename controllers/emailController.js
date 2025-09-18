@@ -118,52 +118,6 @@ const sendSubAdminEmail = async (req, res) => {
     });
   }
 };
-// Login function for sub-admin
-// const loginSubAdmin = async (req, res) => {
-//   try {
-//     const { email, password } = req.body;
-
-//     // Check if email and password are provided
-//     if (!email || !password) {
-//       return res.status(400).json({ success: false, message: "Email and password are required" });
-//     }
-
-//     // Find the admin by email
-//     const admin = await Admin.findOne({ where:{email} });
-
-//     if (!admin) {
-//       return res.status(404).json({ success: false, message: "Admin not found" });
-//     }
-
-//     // Compare provided password with the stored hashed password
-//     const isMatch = await bcrypt.compare(password, admin.password);
-
-//     if (!isMatch) {
-//       return res.status(401).json({ success: false, message: "Invalid credentials" });
-//     }
-
-//     // Create a JWT token (you can add expiration, for example, 1 hour)
-//     const token = jwt.sign({ id: admin._id, email: admin.email, role: admin.role }, process.env.JWT_SECRET, {
-//       expiresIn: "1h", // token will expire in 1 hour
-//     });
-
-//     // Respond with success and the token
-//     return res.json({
-//       success: true,
-//       message: "Login successful",
-//       token, // Send the JWT token
-//       admin: {
-//         name: admin.name,
-//         email: admin.email,
-//         role: admin.role,
-//         phone: admin.phone,
-//         status: admin.status,
-//       },
-//     });
-//   } catch (error) {
-//      return res.status(500).json({ success: false, message: "Server error", error: error.message });
-//   }
-// };
 
 
 
@@ -171,118 +125,352 @@ const sendSubAdminEmail = async (req, res) => {
 //   try {
 //     const { email, password } = req.body;
 
-//     console.log("Email and password",email,password)
-     
-
-//     // 1. Basic validation
 //     if (!email || !password) {
 //       return res.status(400).json({ success: false, message: "Email and password are required" });
 //     }
 
-//     // 2. Find Admin by email
 //     const admin = await Admin.findOne({ where: { email } });
-//     if (!admin) {
-//       return res.status(404).json({ success: false, message: "Admin not found" });
+//     if (!admin) return res.status(404).json({ success: false, message: "Admin not found" });
+//     if (admin.status === "Inactive") return res.status(403).json({ success: false, message: "Account inactive" });
+
+//     const isMatch = await bcrypt.compare(password, admin.password);
+//     if (!isMatch) return res.status(401).json({ success: false, message: "Invalid credentials" });
+
+//     const token = jwt.sign({ id: admin.id, email: admin.email, role: admin.role }, process.env.JWT_SECRET, { expiresIn: "30d" });
+
+//     // Subscription info from Admin table
+//     let subscription = null;
+//     if (admin.subscriptionType) {
+//       const today = new Date();
+//       const timeLeft = new Date(admin.subscriptionEnd) - today;
+//       subscription = {
+//         type: admin.subscriptionType,
+//         startDate: admin.subscriptionStart,
+//         endDate: admin.subscriptionEnd,
+//         cabLimit: admin.subscriptionCabLimit,
+//         daysLeft: Math.ceil(timeLeft / (1000 * 60 * 60 * 24)),
+//       };
 //     }
-   
-//     console.log('password and admin.password',password,admin.password)
 
-//     // 3. Compare password
-//      const isMatch = await bcrypt.compare(password, admin.password);
-    
-//     if (!isMatch) {
-      
-//       return res.status(401).json({ success: false, message: "Invalid credentials" });
-//     }
-
-
-//     // 4. Create JWT token
-//     const token = jwt.sign(
-//       {
-//         id: admin.id, // ✅ Use `admin.id`, not `admin._id` (Sequelize uses `id`)
-//         email: admin.email,
-//         role: admin.role,
-//       },
-//       process.env.JWT_SECRET,
-//       { expiresIn: "1h" }
-//     );
-
-//     // 5. Return success response
 //     return res.json({
 //       success: true,
 //       message: "Login successful",
 //       token,
 //       admin: {
+//         id: admin.id,
 //         name: admin.name,
 //         email: admin.email,
 //         role: admin.role,
 //         phone: admin.phone,
 //         status: admin.status,
-//         id: admin.id,
 //       },
+//       subscription,
 //     });
 //   } catch (error) {
 //     return res.status(500).json({ success: false, message: "Server error", error: error.message });
 //   }
 // };
 
+// const startFreeTrial = async (req, res) => {
+//   try {
+//     const subadminId = req.admin.id; // Extract subadmin id from token
+//     const admin = await Admin.findByPk(subadminId);
+
+//     if (!admin) return res.status(404).json({ success: false, message: "Subadmin not found" });
+
+//     const today = new Date();
+
+//     // Check if trial is already active
+//     if (admin.subscriptionType === "trial" && new Date(admin.subscriptionEnd) > today) {
+//       return res.status(400).json({ success: false, message: "Trial already active" });
+//     }
+
+//     // Start 7-day trial
+//     const startDate = today;
+//     const endDate = new Date();
+//     endDate.setDate(startDate.getDate() + 7);
+
+//     admin.subscriptionType = "trial";
+//     admin.subscriptionStart = startDate;
+//     admin.subscriptionEnd = endDate;
+//     admin.subscriptionPrice = 0;
+//     admin.subscriptionCabLimit = 50;
+//     await admin.save();
+
+//     return res.json({
+//       success: true,
+//       message: "7-day Free Trial started",
+//       subscription: {
+//         type: "trial",
+//         startDate,
+//         endDate,
+//         daysLeft: 7,
+//       },
+//     });
+
+//   } catch (error) {
+//     return res.status(500).json({ success: false, message: "Server error", error: error.message });
+//   }
+// };
+
+// const buyPaidSubscription = async (req, res) => {
+//   try {
+//     const subadminId = req.admin.id;
+//     let { price } = req.body; // frontend madhe pathavlela price
+
+//     // Ensure price is always number
+//     price = Number(price);
+
+//     const admin = await Admin.findByPk(subadminId);
+//     if (!admin) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Subadmin not found",
+//       });
+//     }
+
+//     const startDate = new Date();
+//     const endDate = new Date();
+//     let durationDays;
+//     let cabLimit;
+
+
+//     if (price === 15000) {
+//       durationDays = 30;   // 1 month
+//       cabLimit = 20;       // 1–20 cabs
+//     } else if (price === 150000) {
+//       durationDays = 365;  // 1 year
+//       cabLimit = 30;       // 1–30 cabs
+//     } else {
+//       return res.status(400).json({ success: false, message: "Invalid plan" });
+//     }
+
+//     // set end date
+//     endDate.setDate(startDate.getDate() + durationDays);
+
+//     // update admin subscription details
+//     admin.subscriptionType = "paid";
+//     admin.subscriptionStart = startDate;
+//     admin.subscriptionEnd = endDate;
+//     admin.subscriptionPrice = price;
+//     admin.subscriptionCabLimit = cabLimit;
+//     await admin.save();
+
+//     return res.json({
+//       success: true,
+//       message: `Paid subscription activated for ₹${price}`,
+//       subscription: {
+//         type: "paid",
+//         plan: price === 299 ? "Monthly" : "Yearly",
+//         startDate,
+//         endDate,
+//         daysLeft: durationDays,
+//         price,
+//       },
+//     });
+//   } catch (error) {
+//     console.error("Subscription error:", error);
+//     return res.status(500).json({
+//       success: false,
+//       message: "Server error",
+//       error: error.message,
+//     });
+//   }
+// };
+
+
+
+
+// ------------------- Login -------------------
+
 
 const loginSubAdmin = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    console.log("Email and password",email,password)
-     
-
-    // 1. Basic validation
     if (!email || !password) {
       return res.status(400).json({ success: false, message: "Email and password are required" });
     }
 
-    // 2. Find Admin by email
     const admin = await Admin.findOne({ where: { email } });
-    if (!admin) {
-      return res.status(404).json({ success: false, message: "Admin not found" });
-    }
-   
-    console.log('password and admin.password',password,admin.password)
-     
-      if (admin.status === "Inactive") {
-      return res.status(403).json({ success: false, message: "Account is inactive. Contact main admin." });
-    }
+    if (!admin) return res.status(404).json({ success: false, message: "Admin not found" });
+    if (admin.status === "inactive") return res.status(403).json({ success: false, message: "Account inactive" });
 
-    // 3. Compare password
-     const isMatch = await bcrypt.compare(password, admin.password);
-    
-    if (!isMatch) {
-      
-      return res.status(401).json({ success: false, message: "Invalid credentials" });
-    }
+    const isMatch = await bcrypt.compare(password, admin.password);
+    if (!isMatch) return res.status(401).json({ success: false, message: "Invalid credentials" });
 
-
-    // 4. Create JWT token
     const token = jwt.sign(
-      {
-        id: admin.id, // ✅ Use `admin.id`, not `admin._id` (Sequelize uses `id`)
-        email: admin.email,
-        role: admin.role,
-      },
+      { id: admin.id, email: admin.email, role: admin.role },
       process.env.JWT_SECRET,
       { expiresIn: "30d" }
     );
 
-    // 5. Return success response
+    // Subscription info
+    let subscription = null;
+    if (admin.subscriptionType) {
+      const today = new Date();
+      const timeLeft = new Date(admin.subscriptionEnd) - today;
+      subscription = {
+        type: admin.subscriptionType,
+        startDate: admin.subscriptionStart,
+        endDate: admin.subscriptionEnd,
+        cabLimit: admin.subscriptionCabLimit,
+        daysLeft: Math.ceil(timeLeft / (1000 * 60 * 60 * 24)),
+      };
+    }
+
     return res.json({
       success: true,
       message: "Login successful",
       token,
       admin: {
+        id: admin.id,
         name: admin.name,
         email: admin.email,
         role: admin.role,
         phone: admin.phone,
         status: admin.status,
-        id: admin.id,
+      },
+      subscription,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Server error", error: error.message });
+  }
+};
+
+// ------------------- Free Trial -------------------
+const startFreeTrial = async (req, res) => {
+  try {
+    const subadminId = req.admin.id;
+    const admin = await Admin.findByPk(subadminId);
+
+    if (!admin) return res.status(404).json({ success: false, message: "Subadmin not found" });
+
+    const today = new Date();
+
+    if (admin.subscriptionType === "trial" && new Date(admin.subscriptionEnd) > today) {
+      return res.status(400).json({ success: false, message: "Trial already active" });
+    }
+
+    const startDate = today;
+    const endDate = new Date();
+    endDate.setDate(startDate.getDate() + 7);
+
+    admin.subscriptionType = "trial";
+    admin.subscriptionStart = startDate;
+    admin.subscriptionEnd = endDate;
+    admin.subscriptionPrice = 0;
+    admin.subscriptionCabLimit = 50;
+    await admin.save();
+
+    return res.json({
+      success: true,
+      message: "7-day Free Trial started",
+      subscription: {
+        type: "trial",
+        startDate,
+        endDate,
+        daysLeft: 7,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Server error", error: error.message });
+  }
+};
+
+// ------------------- Paid Subscription -------------------
+const buyPaidSubscription = async (req, res) => {
+  try {
+    const subadminId = req.admin.id;
+    let { price } = req.body;
+    price = Number(price);
+
+    const admin = await Admin.findByPk(subadminId);
+    if (!admin) {
+      return res.status(404).json({ success: false, message: "Subadmin not found" });
+    }
+
+    const startDate = new Date();
+    const endDate = new Date();
+    let durationDays, cabLimit, plan;
+
+    if (price === 15000) {
+      durationDays = 30;   // monthly
+      cabLimit = 20;
+      plan = "Monthly";
+    } else if (price === 150000) {
+      durationDays = 365;  // yearly
+      cabLimit = 30;
+      plan = "Yearly";
+    } else {
+      return res.status(400).json({ success: false, message: "Invalid plan" });
+    }
+
+    endDate.setDate(startDate.getDate() + durationDays);
+
+    admin.subscriptionType = "paid";
+    admin.subscriptionStart = startDate;
+    admin.subscriptionEnd = endDate;
+    admin.subscriptionPrice = price;
+    admin.subscriptionCabLimit = cabLimit;
+    await admin.save();
+
+    return res.json({
+      success: true,
+      message: `Paid subscription activated for ₹${price}`,
+      subscription: {
+        type: "paid",
+        plan,
+        startDate,
+        endDate,
+        daysLeft: durationDays,
+        price,
+      },
+    });
+  } catch (error) {
+    console.error("Subscription error:", error);
+    return res.status(500).json({ success: false, message: "Server error", error: error.message });
+  }
+};
+
+
+
+const getSubscriptionStatus = async (req, res) => {
+  try {
+    const subadminId = req.admin.id;
+    const admin = await Admin.findByPk(subadminId);
+
+    if (!admin) {
+      return res.status(404).json({ success: false, message: "Subadmin not found" });
+    }
+
+    let status = "inactive"; // default
+    const now = new Date();
+
+    if (admin.subscriptionType === "trial") {
+      if (admin.subscriptionEnd && now > admin.subscriptionEnd) {
+        status = "expired"; // Trial exists but expired
+      } else {
+        status = "active"; // Trial running
+      }
+    } else if (admin.subscriptionType === "paid") {
+      if (admin.subscriptionEnd && now > admin.subscriptionEnd) {
+        status = "expired"; // Paid expired
+      } else {
+        status = "active"; // Paid active
+      }
+    } else {
+      status = "none"; // Never had trial/paid
+    }
+
+    return res.json({
+      success: true,
+      subscription: {
+        type: admin.subscriptionType || "none",
+        startDate: admin.subscriptionStart,
+        endDate: admin.subscriptionEnd,
+        price: admin.subscriptionPrice,
+        status,
       },
     });
   } catch (error) {
@@ -291,7 +479,110 @@ const loginSubAdmin = async (req, res) => {
 };
 
 
-module.exports = { sendSubAdminEmail, loginSubAdmin };
+const getPaidSubAdmins = async (req, res) => {
+  try {
+    const today = new Date();
+
+    const subAdmins = await Admin.findAll({
+      attributes: { exclude: ["password"] },
+      where: { subscriptionType: "paid" }, // ✅ only paid subscriptions
+      order: [["createdAt", "DESC"]],
+    });
+
+    const updatedSubAdmins = subAdmins.map((subAdmin) => {
+      let subscription = null;
+
+      if (subAdmin.subscriptionType) {
+        const endDate = new Date(subAdmin.subscriptionEnd);
+        const daysLeft = Math.max(
+          0,
+          Math.ceil((endDate - today) / (1000 * 60 * 60 * 24))
+        );
+
+        let status = "active";
+        if (today > endDate) {
+          status = "expired";
+        }
+
+        subscription = {
+          type: subAdmin.subscriptionType,
+          startDate: subAdmin.subscriptionStart,
+          endDate: subAdmin.subscriptionEnd,
+          daysLeft,
+          status,
+          price: subAdmin.subscriptionPrice,
+        };
+      }
+
+      return {
+        ...subAdmin.toJSON(),
+        subscription,
+      };
+    });
+
+    res.status(200).json({ success: true, subAdmins: updatedSubAdmins });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch sub-admins",
+      error: error.message,
+    });
+  }
+};
+
+const getFreeTrialSubAdmins = async (req, res) => {
+  try {
+    const today = new Date();
+
+    const subAdmins = await Admin.findAll({
+      attributes: { exclude: ["password"] },
+      where: { subscriptionType: "trial" }, // ✅ only trial subscriptions
+      order: [["createdAt", "DESC"]],
+    });
+
+    const updatedSubAdmins = subAdmins.map((subAdmin) => {
+      let subscription = null;
+
+      if (subAdmin.subscriptionType) {
+        const endDate = new Date(subAdmin.subscriptionEnd);
+        const daysLeft = Math.max(
+          0,
+          Math.ceil((endDate - today) / (1000 * 60 * 60 * 24))
+        );
+
+        let status = "active";
+        if (today > endDate) {
+          status = "expired";
+        }
+
+        subscription = {
+          type: subAdmin.subscriptionType, // "trial"
+          startDate: subAdmin.subscriptionStart,
+          endDate: subAdmin.subscriptionEnd,
+          daysLeft,
+          status,
+          price: subAdmin.subscriptionPrice, // usually 0 for trials
+        };
+      }
+
+      return {
+        ...subAdmin.toJSON(),
+        subscription,
+      };
+    });
+
+    res.status(200).json({ success: true, subAdmins: updatedSubAdmins });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch free trial sub-admins",
+      error: error.message,
+    });
+  }
+};
+
+
+module.exports = { sendSubAdminEmail, loginSubAdmin, startFreeTrial, buyPaidSubscription, getSubscriptionStatus, getFreeTrialSubAdmins, getPaidSubAdmins };
 
 
 
