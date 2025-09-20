@@ -4,6 +4,7 @@ const { assignCab, getAssignCab, unassignCab,getAssignDriver,EditDriverProfile, 
 const { authMiddleware, isAdmin } = require("../middleware/authMiddleware");
 const { driverAuthMiddleware } = require("../middleware/driverAuthMiddleware");
 const upload  = require("../middleware/uploadFields")
+const { cacheResponse } = require("../middleware/cacheMiddleware");
 // ✅ Assign a Cab to a Driver
 router.post('/', authMiddleware,isAdmin ,assignCab)
 
@@ -13,7 +14,7 @@ router.post('/driver/cabassign', driverAuthMiddleware,driverAssignCab)
 router.get('/driver/getassgnedcab',driverAuthMiddleware, getDriverAssignedCabs)
 
 // ✅ Get all assigned cabs with driver details
-router.get('/', authMiddleware,isAdmin ,getAssignCab)
+router.get('/', authMiddleware, isAdmin, cacheResponse(30_000, 'assigncab'), getAssignCab)
 
 router.put('/', authMiddleware,isAdmin ,unassignCab)
 
@@ -28,7 +29,7 @@ router.post('/new', authMiddleware, assignTripToDriver);
 
 router.patch('/update-trip', driverAuthMiddleware, upload, updateTripDetailsByDriver); 
 
-router.get('/freeCabsAndDrivers',authMiddleware,freeCabDriver )
+router.get('/freeCabsAndDrivers', authMiddleware, cacheResponse(30_000, 'assigncab:free'), freeCabDriver)
 
 router.get('/driver/free-cabs', driverAuthMiddleware, getFreeCabsForDriver);
 

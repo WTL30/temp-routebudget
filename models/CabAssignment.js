@@ -1,93 +1,3 @@
-
-
-// // models/cabAssignment.js
-// const { DataTypes } = require("sequelize");
-
-// module.exports = (sequelize) => {
-//   const CabAssignment = sequelize.define(
-//     "CabAssignment", {
-//       driverId: {
-//         type: DataTypes.INTEGER,
-//         allowNull: false,
-//         references: {
-//           model: "Driver",
-//           key: "id",
-//         },
-//       },
-//       cabId: {
-//         type: DataTypes.INTEGER,
-//         allowNull: false,
-//         references: {
-//           model: "CabDetails",
-//           key: "id",
-//         },
-//       },
-//       assignedAt: {
-//         type: DataTypes.DATE,
-//         defaultValue: DataTypes.NOW,
-//       },
-//       status: {
-//         type: DataTypes.ENUM("assigned", "ongoing", "completed"),
-//         defaultValue: "assigned",
-//       },
-//       assignedBy: {
-//         type: DataTypes.INTEGER,
-//         allowNull: false,
-//         references: {
-//           model: "admins",
-//           key: "id",
-//         },
-//       },
-//       cabDate: {
-//         type: DataTypes.DATE,
-//         defaultValue: DataTypes.NOW,
-//       },
-
-//       // Trip Details Embedded
-
-//       locationFrom: { type: DataTypes.STRING },
-//       locationTo: { type: DataTypes.STRING },
-//       totalDistance: { type: DataTypes.FLOAT },
-
-//       fuelType: { type: DataTypes.ENUM("Cash", "Card") },
-//       fuelReceiptImage: { type: DataTypes.ARRAY(DataTypes.STRING) },
-//       fuelTransactionImage: { type: DataTypes.ARRAY(DataTypes.STRING) },
-//       fuelAmount: { type: DataTypes.ARRAY(DataTypes.FLOAT) },
-
-//       fastTagPaymentMode: {
-//         type: DataTypes.ENUM("Online Deduction", "Cash", "Card"),
-//       },
-//       fastTagAmount: { type: DataTypes.ARRAY(DataTypes.FLOAT) },
-//       fastTagCardDetails: { type: DataTypes.STRING },
-
-//       tyreImage: { type: DataTypes.ARRAY(DataTypes.STRING) },
-//       tyreRepairAmount: { type: DataTypes.ARRAY(DataTypes.FLOAT) },
-
-//       servicingRequired: { type: DataTypes.BOOLEAN, defaultValue: false },
-//       servicingDetails: { type: DataTypes.TEXT },
-//       servicingImage: { type: DataTypes.ARRAY(DataTypes.STRING) },
-//       servicingReceiptImage: { type: DataTypes.ARRAY(DataTypes.STRING) },
-//       servicingAmount: { type: DataTypes.ARRAY(DataTypes.FLOAT) },
-//       servicingMeter: { type: DataTypes.ARRAY(DataTypes.FLOAT) },
-//       servicingKmTravelled: { type: DataTypes.FLOAT },
-//       servicingTotalKm: { type: DataTypes.FLOAT },
-
-//       otherImage: { type: DataTypes.ARRAY(DataTypes.STRING) },
-//       otherDetails: { type: DataTypes.TEXT },
-//       otherAmount: { type: DataTypes.ARRAY(DataTypes.FLOAT) },
-//     },
-//     {
-//       tableName: "CabAssignments",
-//       timestamps: true,
-//     }
-//   );
-
-//   return CabAssignment; 
-// };
-
-
-
-
 // models/cabAssignment.js
 const { DataTypes } = require("sequelize");
 
@@ -228,6 +138,14 @@ module.exports = (sequelize) => {
     {
       tableName: "CabAssignments",
       timestamps: true,
+      indexes: [
+        { name: "idx_cabassign_assignedby", fields: ["assignedBy"] },
+        { name: "idx_cabassign_driver", fields: ["driverId"] },
+        { name: "idx_cabassign_cab", fields: ["cabId"] },
+        { name: "idx_cabassign_status", fields: ["status"] },
+        { name: "idx_cabassign_cabdate", fields: ["cabDate"] },
+        { name: "idx_cabassign_updatedat", fields: ["updatedAt"] },
+      ],
     }
   );
 

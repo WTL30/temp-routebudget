@@ -249,6 +249,12 @@ module.exports = (sequelize) => {
     {
       timestamps: true,
       tableName: "CabDetails", // ✅ Correct table name
+      indexes: [
+        { name: "idx_cabdetails_addedby", fields: ["addedBy"] },
+        { name: "idx_cabdetails_cabnumber", unique: true, fields: ["cabNumber"] },
+        { name: "idx_cabdetails_driver", fields: ["driverId"] },
+        { name: "idx_cabdetails_updatedat", fields: ["updatedAt"] },
+      ],
     }
   );
 

@@ -5,6 +5,7 @@ const router = express.Router();
 const upload = require("../middleware/uploadMiddleware");
 const { authMiddleware} = require("../middleware/authMiddleware");
 const { driverAuthMiddleware } = require("../middleware/driverAuthMiddleware");
+const { cacheResponse } = require("../middleware/cacheMiddleware");
 
 // Controller functions
 const {
@@ -26,11 +27,11 @@ router.put("/update/:id",
 );
 
 // ✅ Driver fetches all assigned servicing tasks
-router.get("/my-assignments", driverAuthMiddleware, getAssignedServicings);
+router.get("/my-assignments", driverAuthMiddleware, cacheResponse(30 * 1000, "servicing:driver"), getAssignedServicings);
 
-router.get('/',authMiddleware,getAssignedServicingsAdmin)
+router.get('/', authMiddleware, cacheResponse(30 * 1000, "servicing:admin"), getAssignedServicingsAdmin)
 
-router.get("/:id", authMiddleware,getServicingById);
+router.get("/:id", authMiddleware, cacheResponse(30 * 1000, "servicing:item"), getServicingById);
 
 
 module.exports = router;

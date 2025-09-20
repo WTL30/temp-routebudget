@@ -8,7 +8,7 @@
 // const CabModel = require('./Cab');
 // const ServicingAssignmentModel = require('./ServicingAssignment');
 
-// const sequelize = new Sequelize('Car-Expengo', 'postgres', 'post1', {
+// const sequelize = new Sequelize('Car-Expengo', 'postgres', 'root', {
 //   host: 'localhost',
 //   dialect: 'postgres',
 //   logging: false,
@@ -71,7 +71,7 @@
 const { Sequelize, DataTypes } = require('sequelize');
 
 // Sequelize instance
-const sequelize = new Sequelize('routebudgetfinal2', 'postgres', 'post1', {
+const sequelize = new Sequelize('Route-Budget', 'postgres', 'root', {
   host: 'localhost',
   dialect: 'postgres',
   logging: false,

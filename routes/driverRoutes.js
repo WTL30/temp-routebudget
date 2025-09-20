@@ -3,11 +3,12 @@ const express = require("express");
 const {Driver} = require("../models/");
 const { authMiddleware, isAdmin } = require("../middleware/authMiddleware");
 const cloudinary = require("../config/cloudinary");
+const { cacheResponse } = require("../middleware/cacheMiddleware");
 
 const router = express.Router();
 
 //  Get All Drivers Assigned to an Admin
-router.get("/profile", authMiddleware, isAdmin, async (req, res) => {       // DONE
+router.get("/profile", authMiddleware, isAdmin, cacheResponse(30_000, 'driver:profile'), async (req, res) => {       // DONE
     try {
         const adminId = req.admin.id; // Get logged-in admin's ID
 

@@ -1,5 +1,3 @@
-
-
 const express = require("express");
 const router = express.Router();
 const { CabsDetails } = require("../models");
@@ -10,6 +8,7 @@ const { authMiddleware, isAdmin } = require("../middleware/authMiddleware");
 const { driverAuthMiddleware } = require("../middleware/driverAuthMiddleware");
 const { Admin } = require("../models");
 const { Op } = require("sequelize");
+const { cacheResponse } = require("../middleware/cacheMiddleware");
 
 // router.patch("/add", authMiddleware, isAdmin, upload ,async (req, res) => {
 //   try {
@@ -133,6 +132,7 @@ router.patch("/add", authMiddleware, isAdmin, upload, async (req, res) => {
 
     // --- Your existing cab number / IMEI duplicate check ---
     const orConditions = [{ cabNumber }];
+
     if (imei) {
       orConditions.push({ imei });
     }
@@ -175,7 +175,6 @@ router.patch("/add", authMiddleware, isAdmin, upload, async (req, res) => {
     });
   }
 });
-
 
 router.patch("/driver/add", driverAuthMiddleware, upload, async (req, res) => {
   try {
@@ -349,13 +348,17 @@ router.patch("/driver/add", driverAuthMiddleware, upload, async (req, res) => {
   }
 });   
 
-
-
-router.get("/", authMiddleware, isAdmin, async (req, res) => {
+router.get("/", authMiddleware, isAdmin, cacheResponse(30_000, 'cabdetails'), async (req, res) => {
   try {
-     const cabs = await CabsDetails.findAll({
+    const lite = req.query.lite === '1';
+    const findOptions = {
       where: { addedBy: req.admin.id },
-    });
+      order: [["updatedAt", "DESC"]],
+    };
+    if (lite) {
+      findOptions.attributes = ["id", "cabNumber", "cabImage", "registrationNumber", "insuranceNumber", "insuranceExpiry", "updatedAt"];
+    }
+    const cabs = await CabsDetails.findAll(findOptions);
     res.status(200).json(cabs);
   } catch (error) {
     res.status(500).json({ error: "Server error", details: error.message });
@@ -363,7 +366,7 @@ router.get("/", authMiddleware, isAdmin, async (req, res) => {
 });
 
 // ---PENDING
-router.get("/driver", driverAuthMiddleware, async (req, res) => {
+router.get("/driver", driverAuthMiddleware, cacheResponse(30_000, 'driverdetails'), async (req, res) => {
   try {
     const driver = await Driver.findByPk(req.driver.id);
     const adminsCab = await CabsDetails.findAll({ where: { addedBy: driver.addedBy } });
@@ -374,7 +377,7 @@ router.get("/driver", driverAuthMiddleware, async (req, res) => {
 });
 
 // ✅ 3️⃣ Get a Single Cab by ID           ------------- DONE
-router.get("/:id", authMiddleware, isAdmin, async (req, res) => {
+router.get("/:id", authMiddleware, isAdmin, cacheResponse(30_000, 'cabdetails'), async (req, res) => {
   try {
    const cab = await CabsDetails.findByPk(req.params.id, {
       include: {
@@ -382,7 +385,22 @@ router.get("/:id", authMiddleware, isAdmin, async (req, res) => {
         attributes: ["name", "email"]
       }
     });
+
     if (!cab) return res.status(404).json({ error: "Cab not found" });
+
+    const lite = req.query.lite === '1';
+    if (lite) {
+      const liteCab = {
+        id: cab.id,
+        cabNumber: cab.cabNumber,
+        cabImage: cab.cabImage,
+        registrationNumber: cab.registrationNumber,
+        insuranceNumber: cab.insuranceNumber,
+        insuranceExpiry: cab.insuranceExpiry,
+        updatedAt: cab.updatedAt,
+      };
+      return res.status(200).json(liteCab);
+    }
 
     res.status(200).json(cab);
   } catch (error) {

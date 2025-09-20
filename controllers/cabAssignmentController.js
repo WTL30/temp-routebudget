@@ -58,105 +58,34 @@ const freeCabDriver = async (req, res) => {
   try {
     const adminId = req.admin.id;
 
-    // Step 1: Fetch all assignments, drivers, and cabs added by this admin
     const [assignments, allDrivers, allCabs] = await Promise.all([
       CabAssignment.findAll({
         where: { assignedBy: adminId },
-        include: [{ model: Driver }, { model: CabsDetails }],
+        attributes: ['cabId', 'driverId', 'status'],
       }),
-      Driver.findAll({ where: { addedBy: adminId } }),
-      CabsDetails.findAll({ where: { addedBy: adminId } }),
+      Driver.findAll({ where: { addedBy: adminId }, attributes: ['id', 'name', 'phone'] }),
+      CabsDetails.findAll({ where: { addedBy: adminId }, attributes: ['id', 'cabNumber'] }),
     ]);
 
-    // Step 2: Collect assigned cab and driver IDs
     const assignedCabIds = new Set();
     const assignedDriverIds = new Set();
-
-    assignments.forEach((assgn) => {
-      if (assgn.status === "assigned") {
-        if (assgn.cabId) assignedCabIds.add(assgn.cabId.toString());
-        if (assgn.driverId) assignedDriverIds.add(assgn.driverId.toString());
+    for (const assgn of assignments) {
+      if (assgn.status === 'assigned') {
+        if (assgn.cabId) assignedCabIds.add(String(assgn.cabId));
+        if (assgn.driverId) assignedDriverIds.add(String(assgn.driverId));
       }
-    });
+    }
 
-    // Step 3: Filter unassigned (free) drivers and cabs
-    const freeDrivers = allDrivers.filter(
-      (driver) => !assignedDriverIds.has(driver.id.toString())
-    );
-    const freeCabs = allCabs.filter(
-      (cab) => !assignedCabIds.has(cab.id.toString())
-    );
+    const freeDrivers = allDrivers.filter((d) => !assignedDriverIds.has(String(d.id)));
+    const freeCabs = allCabs.filter((c) => !assignedCabIds.has(String(c.id)));
 
-    res.status(200).json({ freeDrivers, freeCabs });
+    return res.status(200).json({ freeDrivers, freeCabs });
   } catch (err) {
-    console.error("Error fetching free cab/driver:", err);
-    res.status(500).json({
-      message: "Error fetching free cabs and drivers",
+    console.error('Error fetching free cab/driver:', err);
+    return res.status(500).json({
+      message: 'Error fetching free cabs and drivers',
       error: err.message,
     });
-  }
-};
-
-const assignTripToDriver = async (req, res) => {
-  try {
-    const { driverId, cabNumber, assignedBy } = req.body;
-
-    // ✅ Check required fields
-    if (!driverId || !cabNumber || !assignedBy) {
-      return res
-        .status(400)
-        .json({
-          message: "Driver ID, Cab Number, and Assigned By are required",
-        });
-    }
-
-    // ✅ Find cab by ID or cabNumber
-    let cab = null;
-    if (!isNaN(cabNumber)) {
-      // numeric ID
-      cab = await CabsDetails.findByPk(cabNumber);
-    }
-    if (!cab) {
-      // search by cabNumber string
-      cab = await CabsDetails.findOne({ where: { cabNumber } });
-    }
-
-    if (!cab) {
-      return res.status(404).json({ message: "Cab not found" });
-    }
-
-    // ✅ Check for existing assignment (either driver or cab already assigned and not completed)
-    const existingAssignment = await CabAssignment.findOne({
-      where: {
-        [Op.or]: [
-          { driverId, status: { [Op.ne]: "completed" } },
-          { cabId: cab.id, status: { [Op.ne]: "completed" } },
-        ],
-      },
-    });
-
-    if (existingAssignment) {
-      return res
-        .status(400)
-        .json({ message: "Driver or cab already has an active trip" });
-    }
-
-    // ✅ Create new trip assignment
-    const assignment = await CabAssignment.create({
-      driverId,
-      cabId: cab.id,
-      assignedBy,
-      status: "assigned",
-    });
-
-    return res
-      .status(201)
-      .json({ message: "✅ Trip assigned to driver", assignment });
-  } catch (error) {
-    console.error("❌ Error assigning trip:", error);
-    return res
-      .status(500)
-      .json({ message: "Server error", error: error.message });
   }
 };
 
@@ -652,24 +581,34 @@ const getAssignCab = async (req, res) => {
     const adminId = req.admin.id;
     console.log("adminId", adminId);
 
-    const assignments = await CabAssignment.findAll({
-      where: {
-        assignedBy: adminId
-      },
-      include: [
-        {
-          model: CabsDetails,
-        },
-        {
-          model: Driver,
-        },
+    // Pagination params with sane defaults
+    const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit || "50", 10), 1), 200);
+    const offset = (page - 1) * limit;
+
+    const { rows, count } = await CabAssignment.findAndCountAll({
+      where: { assignedBy: adminId },
+      attributes: [
+        'id', 'driverId', 'cabId', 'assignedAt', 'status', 'assignedBy', 'cabDate',
+        'pickupLocation', 'dropLocation', 'updatedAt'
       ],
+      include: [
+        { model: CabsDetails, attributes: ['id', 'cabNumber', 'registrationNumber', 'cabImage'] },
+        { model: Driver, attributes: ['id', 'name', 'phone'] },
+      ],
+      order: [["updatedAt", "DESC"]],
+      limit,
+      offset,
     });
 
-    console.log("assignments", assignments);
-
-    res.status(200).json({
-      assignments,
+    return res.status(200).json({
+      assignments: rows,
+      pagination: {
+        total: count,
+        page,
+        limit,
+        pages: Math.ceil(count / limit),
+      },
     });
   } catch (error) {
     console.error("Error fetching assigned cabs:", error);
@@ -1006,7 +945,7 @@ const completeTripByAdmin = async (req, res) => {
   }
 };
 
-// ✅ Unassign cab (only owner or super admin)
+// Unassign cab (only owner or super admin)
 // const unassignCab = async (req, res) => {
 //   try {
 //     const adminId = req.admin.id;
@@ -1058,7 +997,7 @@ const unassignCab = async (req, res) => {
   }
 };
 
-// ✅ Get all current (not completed) assignments for logged-in driver
+// Get all current (not completed) assignments for logged-in driver
 // const getAssignDriver = async (req, res) => {
 //   try {
 //     const driverId = req.driver.id;
@@ -1112,7 +1051,7 @@ const getAssignDriver = async (req, res) => {
   }
 };
 
-// ✅ Edit the logged-in driver's profile
+// Edit the logged-in driver's profile
 // const EditDriverProfile = async (req, res) => {
 //   try {
 //     const driverId = req.driver.id;
@@ -1156,6 +1095,11 @@ const EditDriverProfile = async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: "Server error", error: err.message });
   }
+};
+
+// Thin wrapper: reuse assignCab for trip assignment API used by route POST /api/assigncab/new
+const assignTripToDriver = async (req, res) => {
+  return assignCab(req, res);
 };
 
 module.exports = {

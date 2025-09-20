@@ -4,6 +4,7 @@ const router = express.Router();
 const upload = require("../middleware/uploadMiddleware");
 const uploadFields = require ("../middleware/uploadFields")
 const {authMiddleware} = require ("../middleware/authMiddleware")
+const { cacheResponse } = require("../middleware/cacheMiddleware");
 
 // Admin & Subadmin Controllers
 const {
@@ -42,9 +43,9 @@ router.get("/get-free-trial-subAdmins", getFreeTrialSubAdmins);
 
 
 
-router.get("/sub-admin-count", totalSubAdminCount);
-router.get("/getAllSubAdmins", getAllSubAdmins);
-router.get("/getSubAdmin/:id", getSubAdminById);
+router.get("/sub-admin-count", cacheResponse(30_000, 'admin'), totalSubAdminCount);
+router.get("/getAllSubAdmins", cacheResponse(30_000, 'admin'), getAllSubAdmins);
+router.get("/getSubAdmin/:id", cacheResponse(30_000, 'admin'), getSubAdminById);
 router.put("/updateSubAdmin/:id", updateSubAdmin);
 router.delete("/deleteSubAdmin/:id", deleteSubAdmin);
 router.put("/toggle-block/:id", toggleBlockStatus);
@@ -53,11 +54,11 @@ router.put("/toggle-block/:id", toggleBlockStatus);
 router.get("/", getAnalytics);        // Get latest analytics (limit 10)
 router.post("/", addAnalytics);       // Add new analytics record
 
-router.get("/driver-count", totalDriver);
-router.get("/cab-count", totalCab);
-router.get("/getExpense", getAllExpenses);
+router.get("/driver-count", cacheResponse(30_000, 'admin'), totalDriver);
+router.get("/cab-count", cacheResponse(30_000, 'admin'), totalCab);
+router.get("/getExpense", cacheResponse(30_000, 'admin'), getAllExpenses);
 
-router.get("/subadmin-expenses", getSubadminExpenses);
+router.get("/subadmin-expenses", cacheResponse(30_000, 'admin'), getSubadminExpenses);
 
 router.get("/revenue",addAnalytics)
 
